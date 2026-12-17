@@ -171,6 +171,8 @@ class FirearmTarget(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     target_name = Column(Text)
     type = Column(String)
+    # true: shot without live ammunition (VR, simulator); no default, so it must be set
+    simulated = Column(Boolean, nullable=False)
     minimum_score = Column(Integer, nullable=False)
     full_size_cm = Column(Float)
     actual_size_cm = Column(Float)
