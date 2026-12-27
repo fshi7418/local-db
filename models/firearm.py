@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, Float, String, Boolean, Date, func, SmallInteger, Text
-from sqlalchemy import ForeignKey
+from sqlalchemy import ForeignKey, UniqueConstraint, CheckConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.dialects.postgresql import TIMESTAMP
 
@@ -286,6 +286,23 @@ class TrapShot(Base):
     num_break = Column(SmallInteger, nullable=False)
 
 
+class TrapTarget(Base):
+    """One row per target of a trap round; trap_shot keeps breaks per station."""
+    __tablename__ = 'trap_target'
+    __table_args__ = (
+        UniqueConstraint('trap_round_id', 'shot_order', name='uq_trap_target_round_order'),
+    )
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    trap_round_id = Column(
+        Integer, ForeignKey('trap_round.id', onupdate='CASCADE', ondelete='CASCADE'), nullable=False,
+        index=True
+    )
+    shot_order = Column(SmallInteger, nullable=False)  # 1-based target number in the round
+    # derived from the round's starting station; null when that is unknown
+    station = Column(SmallInteger, nullable=True)
+    broken = Column(Boolean, nullable=False)
+
+
 class DoubleTrapRound(Base):
     __tablename__ = 'double_trap_round'
     id = Column(Integer, primary_key=True, autoincrement=True)
@@ -316,6 +333,30 @@ class DoubleTrapShot(Base):
     )
     station = Column(Integer, nullable=False)
     num_break = Column(SmallInteger, nullable=False)
+
+
+class DoubleTrapTarget(Base):
+    """One row per target of a double trap round, two per pair.
+
+    shot_order is the order the shooter fired at the pair's two targets, so
+    (pair_number, shot_order) tells hit-then-miss apart from miss-then-hit.
+    """
+    __tablename__ = 'double_trap_target'
+    __table_args__ = (
+        UniqueConstraint('double_trap_round_id', 'pair_number', 'shot_order',
+                         name='uq_double_trap_target_round_pair_order'),
+        CheckConstraint('shot_order in (1, 2)', name='ck_double_trap_target_shot_order'),
+    )
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    double_trap_round_id = Column(
+        Integer, ForeignKey('double_trap_round.id', onupdate='CASCADE', ondelete='CASCADE'), nullable=False,
+        index=True
+    )
+    pair_number = Column(SmallInteger, nullable=False)  # 1-based pair number in the round
+    shot_order = Column(SmallInteger, nullable=False)  # 1 = fired at first, 2 = second
+    # derived from the round's starting station; null when that is unknown
+    station = Column(SmallInteger, nullable=True)
+    broken = Column(Boolean, nullable=False)
 
 
 class SkeetRound(Base):
